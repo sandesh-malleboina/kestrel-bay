@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kestrel Bay Night</title>
+<meta name="claude:search" content="Kestrel Bay is a small top-down driving game set in a coastal town on a rainy night, running in the browser with WebGL. You drive or walk around wet streets, take cars, and outrun police when your heat rises, among traffic and pedestrians with umbrellas. It is mostly a graphics showcase: street lamps and headlights reflecting in puddles, neon shopfronts, leaning 3D-style buildings, rain, a pier, a harbour and a lighthouse, like classic overhead city sandbox games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a moody night-drive showcase
+   IDEA a miniature coastal town filmed from a helicopter in the rain
+   PICTURE the live WebGL city, full bleed, lit only by lamps, neon and headlights
+   COLOUR near-black wet asphalt, sodium orange lamps, cold teal sea; coral accent for the player
+   TYPE Rubik 800 + Rubik 500
+   LAYOUT canvas fills the screen; small stats top left, minimap top right; touch pad on phones */
+:root{--ink:#f3ecdf;--panel:rgba(10,13,20,.62);--coral:#ff6f59;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#05070b;color:var(--ink);font:500 15px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#g{position:fixed;inset:0;width:100%;height:100%;display:block}
+.panel{background:var(--panel);border:1px solid rgba(243,236,223,.12);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tl{position:fixed;top:14px;left:14px;padding:9px 13px 10px}
+.name{font:800 14px Rubik,sans-serif;color:var(--coral);display:block}
+.row{display:flex;align-items:center;gap:12px;margin-top:5px}
+.heat{display:flex;gap:4px}
+.heat i{width:13px;height:13px;border-radius:4px;background:rgba(243,236,223,.14)}
+.heat i.on{background:#e4313a;animation:siren .5s steps(2) infinite}
+@keyframes siren{50%{background:#2f6fe4}}
+.spd{font-variant-numeric:tabular-nums;color:rgba(243,236,223,.85);white-space:nowrap}
+.tr{position:fixed;top:14px;right:14px;padding:5px;line-height:0}
+#mm{width:150px;height:99px;border-radius:8px}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-10px);padding:9px 15px;opacity:0;transition:.25s;white-space:nowrap;max-width:calc(100% - 360px);overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;display:none;white-space:nowrap}
+kbd{font:800 13px Rubik,sans-serif;background:var(--ink);color:#141820;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.big{position:fixed;inset:0;display:none;place-content:center;text-align:center;pointer-events:none;background:rgba(20,4,10,.4)}
+.big b{font:800 clamp(56px,12vw,120px)/1 Rubik,sans-serif;letter-spacing:-.02em;text-shadow:0 6px 0 #e4313a}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(4,6,10,.5);padding:16px}
+.ov[hidden]{display:none}
+.card{background:rgba(12,15,22,.9);border:1px solid rgba(243,236,223,.16);border-radius:18px;padding:26px 26px 22px;width:min(430px,100%)}
+.card h1{font:800 46px/1.05 Rubik,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.card p{margin:0 0 16px;font-size:16px;color:rgba(243,236,223,.86)}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:0 0 20px;align-items:center}
+.keys kbd{justify-self:start}
+.bar{height:6px;border-radius:3px;background:rgba(243,236,223,.14);overflow:hidden;margin:0 0 10px}
+.bar i{display:block;height:100%;width:0;background:var(--coral);transition:width .15s}
+#stage{font-size:13px;color:rgba(243,236,223,.7);margin:0 0 14px;min-height:18px}
+.go{font:800 18px Rubik,sans-serif;background:var(--coral);color:#fff;border:0;border-radius:12px;padding:14px 22px;min-height:52px;cursor:pointer;width:100%}
+.go:disabled{opacity:.4;cursor:default}
+.go:not(:disabled):hover{background:#f25a43}.go:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#err{display:none;position:fixed;left:14px;right:14px;bottom:14px;padding:12px 14px;background:#3a0d12;border:1px solid #e4313a;border-radius:10px;font:500 13px/1.4 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:40%;overflow:auto;user-select:text;-webkit-user-select:text}
+.pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:12px max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom));pointer-events:none}
+.pad>div{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+.pad .col{display:flex;flex-direction:column;gap:10px}
+.pad button{width:66px;height:66px;border-radius:50%;border:2px solid rgba(243,236,223,.3);background:rgba(10,13,20,.55);color:var(--ink);font:800 16px Rubik,sans-serif;display:grid;place-items:center;touch-action:none;padding:0}
+.pad button.s{width:54px;height:54px;font-size:14px}
+.pad button:active{background:var(--coral)}
+@media(pointer:coarse){.pad{display:flex}.hint{bottom:110px}}
+@media(max-width:600px){#mm{width:108px;height:71px}.card h1{font-size:38px}.toast{top:auto;bottom:100px;max-width:calc(100% - 32px)}}
+@media(prefers-reduced-motion:reduce){.heat i.on{animation:none}.toast{transition:none}}
+</style></head><body>
+<canvas id="g"></canvas>
+<div class="tl panel"><b class="name">Kestrel Bay</b><div class="row"><div id="heat" class="heat" aria-label="Police heat"><i></i><i></i><i></i><i></i><i></i></div><span id="spd" class="spd">0 km/h</span></div></div>
+<div class="tr panel"><canvas id="mm" width="300" height="198" aria-label="Minimap"></canvas></div>
+<div id="toast" class="toast panel"></div>
+<div id="hint" class="hint panel"><kbd id="hk">E</kbd> Get in</div>
+<div id="big" class="big"><b>Busted</b></div>
+<div id="ov" class="ov"><div class="card">
+<h1>Kestrel Bay</h1>
+<p>A small coastal town on a rainy night. Drive the wet streets, the beach road, the pier and the harbour. Crash or take cars and the police come after you.</p>
+<div class="keys"><kbd>WASD / arrows</kbd><span>Drive, or walk</span><kbd>Space</kbd><span>Handbrake drift, or sprint</span><kbd>E</kbd><span>Get in or out of a car</span></div>
+<div class="bar"><i id="bar"></i></div><div id="stage">Starting up</div>
+<button class="go" id="go" disabled>Start driving</button>
+</div></div>
+<div class="pad" id="pad">
+<div><button data-k="arrowleft" aria-label="Left"><svg viewBox="0 0 20 20" width="22" height="22"><path d="M14 3 5 10l9 7z" fill="currentColor"/></svg></button><button data-k="arrowright" aria-label="Right"><svg viewBox="0 0 20 20" width="22" height="22"><path d="m6 3 9 7-9 7z" fill="currentColor"/></svg></button></div>
+<div><span class="col"><button class="s" id="pe">E</button><button class="s" data-k=" ">Drift</button></span><button data-k="arrowdown" aria-label="Brake"><svg viewBox="0 0 20 20" width="22" height="22"><path d="m3 6 7 9 7-9z" fill="currentColor"/></svg></button><button data-k="arrowup" aria-label="Gas"><svg viewBox="0 0 20 20" width="22" height="22"><path d="m3 14 7-9 7 9z" fill="currentColor"/></svg></button></div>
+</div>
+<div id="err"></div>
+<script src="js/gl.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/map.js"></script>
+<script src="js/bake.js"></script>
+<script src="js/atlas.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body></html>
