@@ -1,6 +1,8 @@
 # Kestrel Bay
 
-Two browser games set in the same seaside town. No build step: open the `index.html` of either folder in a browser.
+Two browser games set in the same seaside town. **Play:** https://sandesh-malleboina.github.io/kestrel-bay/
+
+No build step: the games are plain files, served as they are.
 
 | Folder | What it is |
 |---|---|
